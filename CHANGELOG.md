@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.3.2
+
+- Made GPT-6.3 Astra (`gpt-6.3-astra`) the default and updated the `astra` alias. Explicit models, presets, and `CODEX_SUBAGENTS_DEFAULT_MODEL` still take precedence.
+- Fixed nested agents on current Codex CLI versions by loading their definitions from temporary TOML files and removing unsupported command-line overrides.
+
 ## 0.3.1
 
 - Added a GitHub-hosted Claude Code marketplace with a bundled, dependency-free install and README install/update instructions.

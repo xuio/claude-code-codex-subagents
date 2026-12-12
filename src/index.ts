@@ -112,7 +112,7 @@ import {
   compactSessionSnapshotForMcp,
 } from "./response.js";
 import { sessionManager, type CodexSessionSnapshot, type SessionMilestone } from "./sessions.js";
-import { modelPresets } from "./subagents.js";
+import { currentModels, modelPresets } from "./subagents.js";
 import { packageVersion } from "./version.js";
 
 const usageGuide = [
@@ -152,11 +152,11 @@ const usageGuide = [
   "- Use codex_followup mode cancel to stop a background or actively running Codex session early. The response includes whatever partial output streamed before the interrupt, and the matching Codex Desktop thread is archived best-effort when supported.",
   "- If a tool returns error.kind \"backpressure\", reduce max_parallel or wait before retrying. codex://status exposes current queue/session limits.",
   "- If a response mentions outputArtifacts, use the artifact paths for full retained output instead of asking Codex to resend huge stdout/stderr.",
-  "- Omit advanced.model to inherit configuration, or select sol/codex (gpt-6.1-sol) for general coding and astra (gpt-6-astra) for the most demanding work, and luna (gpt-6-luna) for focused, efficient tasks.",
+  `- Omit advanced.model for the plugin default (${currentModels.astra} unless overridden by CODEX_SUBAGENTS_DEFAULT_MODEL). Select astra (${currentModels.astra}), sol/codex (${currentModels.sol}), or luna (${currentModels.luna}) to request a specific model.`,
   "- Use reasoning \"medium\" by default, \"low\" for simple checks, and \"high\" for difficult analysis. Use advanced.reasoning xhigh only when explicitly requested and supported by the model.",
   ...(reasoningEfforts.includes("max") ? ["- Max reasoning is enabled by the server configuration. Use advanced.reasoning max only when explicitly requested."] : []),
   ...(reasoningEfforts.includes("ultra") ? ["- Ultra reasoning is enabled by the server configuration. Use advanced.reasoning ultra only for explicitly requested automatic delegation; Luna does not support it."] : []),
-  "- Use exact model IDs gpt-6.1-sol, gpt-6-astra, and gpt-6-luna; do not append a -codex suffix.",
+  "- Use exact model IDs without appending a -codex suffix.",
   "- Spark is retired. Ask the caller to select sol, astra, or luna if a saved configuration still requests spark or gpt-5.3-codex-spark.",
   "- Do not set service_tier by default. Let Codex use its normal account/default service tier unless the user explicitly asks for a service tier.",
   "- Pass project_dir whenever Claude knows the active project directory so Codex works in the same tree as Claude Code.",

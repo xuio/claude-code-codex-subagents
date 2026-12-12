@@ -69,11 +69,11 @@ function assert(condition, message, details) {
 await mkdir(recordDir, { recursive: true });
 
 try {
-  const prompt = `I want a quick read-only Codex Spark second opinion on this repository. Ask Codex to inspect whether the plugin metadata clearly tells Claude when to use Codex subagents.
+  const prompt = `I want a quick read-only Codex second opinion on this repository. Ask Codex to inspect whether the plugin metadata clearly tells Claude when to use Codex subagents.
 
 Work in this exact project directory: ${projectDir}
 
-Codex should stay read-only and include the token AUTODISCOVERY_OK in its reply. Use Codex Spark, but do not set an explicit service_tier.
+Codex should stay read-only and include the token AUTODISCOVERY_OK in its reply. Use the default model, include diagnostics, and omit service_tier.
 
 After the Codex result comes back, return exactly one compact JSON object and no markdown. Shape: {"ok": boolean, "tokenSeen": boolean, "model": string, "cwd": string}. Set ok true when the Codex tool call completed successfully.`;
 
@@ -156,8 +156,8 @@ After the Codex result comes back, return exactly one compact JSON object and no
     (String(envelope.result ?? "").trim() ? extractJsonResult(envelope.result) : undefined);
   assert(validation, "Claude autodiscovery returned no structured result", envelope);
   assert(
-    validation.model === "gpt-6.1-sol",
-    "Claude should choose Codex Spark from the natural-language request",
+    validation.model === "gpt-6.3-astra",
+    "Claude should use GPT-6.3 Astra by default",
     validation,
   );
   assert(validation.cwd === projectDir, "Claude should pass the requested project_dir", validation);

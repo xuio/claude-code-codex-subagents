@@ -2,9 +2,9 @@ import { mkdtemp, readFile, rm, stat } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
+import { buildCodexExecArgs } from "../src/runner.js";
 import {
   buildSubagentPromptPrefix,
-  codexSubagentConfigOverrides,
   modelForPreset,
   prepareSubagents,
   serializeCodexSubagent,
@@ -26,13 +26,13 @@ describe("Codex subagent helpers", () => {
   it("maps current model presets", () => {
     expect(modelForPreset("sol")).toBe("gpt-6.1-sol");
     expect(modelForPreset("codex")).toBe("gpt-6.1-sol");
-    expect(modelForPreset("astra")).toBe("gpt-6-astra");
+    expect(modelForPreset("astra")).toBe("gpt-6.3-astra");
     expect(modelForPreset("luna")).toBe("gpt-6-luna");
     expect(modelForPreset("default")).toBeUndefined();
     expect(modelForPreset()).toBeUndefined();
   });
 
-  it("resolves exact-model aliases consistently in nested TOML and argv", () => {
+  it("resolves exact-model aliases consistently in nested TOML and the parent prompt", () => {
     const definition = {
       name: "review",
       description: "Review code.",
@@ -41,8 +41,8 @@ describe("Codex subagent helpers", () => {
       modelPreset: "luna" as const,
       reasoningEffort: "max",
     };
-    expect(serializeCodexSubagent(definition)).toContain('model = "gpt-6-astra"');
-    expect(codexSubagentConfigOverrides([definition])).toContain('agents.review.model="gpt-6-astra"');
+    expect(serializeCodexSubagent(definition)).toContain('model = "gpt-6.3-astra"');
+    expect(buildSubagentPromptPrefix([definition])).toContain("model: gpt-6.3-astra");
   });
 
   it("serializes complete custom agent definitions as Codex TOML", () => {
@@ -81,7 +81,7 @@ describe("Codex subagent helpers", () => {
   });
 
   it("keeps secret-bearing nested subagent config out of Codex argv overrides", () => {
-    const overrides = codexSubagentConfigOverrides([
+    const args = buildCodexExecArgs({ codexSubagents: [
       {
         name: "ui_sol",
         description: "Fast focused UI iteration.",
@@ -108,19 +108,9 @@ describe("Codex subagent helpers", () => {
           model_verbosity: "low",
         },
       },
-    ]);
-
-    expect(overrides).toContain('agents.ui_sol.description="Fast focused UI iteration."');
-    expect(overrides).toContain(
-      'agents.ui_sol.developer_instructions="Stay scoped and return concise diffs."',
-    );
-    expect(overrides).toContain('agents.ui_sol.model="gpt-6.1-sol"');
-    expect(overrides).toContain('agents.ui_sol.model_reasoning_effort="medium"');
-    expect(overrides).toContain('agents.ui_sol.sandbox_mode="read-only"');
-    expect(overrides.join("\n")).not.toContain("mcp_servers");
-    expect(overrides.join("\n")).not.toContain("skills.config");
-    expect(overrides.join("\n")).not.toContain("model_verbosity");
-    expect(overrides.join("\n")).not.toContain("raw-nested-secret-canary");
+    ] }, "/tmp/out.md", {});
+    expect(args.join("\n")).not.toContain("agents.ui_sol.");
+    expect(args.join("\n")).not.toContain("raw-nested-secret-canary");
   });
 
   it("builds prompt instructions for requested subagent tasks", () => {

@@ -53,8 +53,9 @@ afterEach(async () => {
 
 describe("CodexSessionManager", () => {
   it.each([
+    [undefined, "gpt-6.3-astra", "medium"],
     ["sol", "gpt-6.1-sol", "ultra"],
-    ["astra", "gpt-6-astra", "ultra"],
+    ["astra", "gpt-6.3-astra", "ultra"],
     ["luna", "gpt-6-luna", "max"],
   ] as const)("keeps %s and %s reasoning across app-server turns", async (modelPreset, model, reasoningEffort) => {
     const manager = new CodexSessionManager();

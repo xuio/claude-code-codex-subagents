@@ -3,7 +3,7 @@
 Welcome to the `claude-code-codex-subagents` wiki.
 
 This project is a Claude Code plugin for OpenAI Codex subagents. It lets Claude
-launch Codex with GPT-6.1 Sol, Astra, or Luna, parallel code-review agents, adversarial reviewers,
+launch Codex with GPT-6.3 Astra, GPT-6.1 Sol, or Luna, parallel code-review agents, adversarial reviewers,
 and long-running Codex sessions through a daemonless stdio Model Context Protocol
 (MCP) server. It is read-only by default and exposes a native-feeling
 `codex_task`/`codex_followup` flow with live steering through Codex app-server.

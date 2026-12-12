@@ -12,7 +12,7 @@ Claude Code development workflow.
 | Approvals | `approval_policy="never"` |
 | Session protocol | `codex app-server --listen stdio://`, with `codex exec resume` fallback |
 | Prompt delivery | stdin |
-| Model | Codex account or config default unless a tool call supplies one |
+| Model | GPT-6.3 Astra (`gpt-6.3-astra`) |
 | Reasoning effort | `medium` when a default is needed |
 | Logging | verbose JSONL on stderr |
 | Blocking wait cap | `300000` ms per wait call |
@@ -255,15 +255,18 @@ request interruption path, not by a tool call from the same in-flight turn.
 
 | Alias / preset | Model | Use |
 | --- | --- | --- |
+| `astra` | `gpt-6.3-astra` | Default for coding and reasoning |
 | `sol`, `codex` | `gpt-6.1-sol` | General coding and repeated, complex work |
-| `astra` | `gpt-6-astra` | The most demanding reasoning and coding |
 | `luna` | `gpt-6-luna` | Focused, repeatable tasks |
 
 Set `advanced.model` to an alias or exact model ID. Legacy tools and nested
 `advanced.codex_subagents` definitions also accept `model_preset`. Exact model
-IDs override presets. Omitting the model inherits `CODEX_SUBAGENTS_DEFAULT_MODEL`
-or Codex configuration; `default` also inherits configuration. The plugin does
-not grant model access: availability depends on your CLI, account, and workspace.
+IDs override presets. If you omit both or use the `default` preset, the plugin
+uses `CODEX_SUBAGENTS_DEFAULT_MODEL` when set and `gpt-6.3-astra` otherwise.
+This takes precedence over the model in Codex configuration. Nested agents
+without a model inherit their parent’s selection. To keep using the earlier
+Astra model, pass `gpt-6-astra` explicitly. Availability depends on your CLI,
+account, and workspace.
 
 Spark retired on September 14, 2026. The plugin rejects `spark` and
 `gpt-5.3-codex-spark` before starting a run, including nested subagents. Update
@@ -356,7 +359,7 @@ servers should not be loaded for the run.
 | Variable | Purpose |
 | --- | --- |
 | `CODEX_SUBAGENTS_CODEX_BIN` | Explicit Codex CLI path |
-| `CODEX_SUBAGENTS_DEFAULT_MODEL` | Default model when a tool call omits `model` |
+| `CODEX_SUBAGENTS_DEFAULT_MODEL` | Overrides GPT-6.3 Astra when the task has no model or preset |
 | `CODEX_SUBAGENTS_DEFAULT_REASONING_EFFORT` | Default reasoning effort |
 | `CODEX_SUBAGENTS_MAX_GLOBAL_PROCESSES` | Maximum Codex child processes across the server |
 | `CODEX_SUBAGENTS_MAX_PROJECT_PROCESSES` | Maximum Codex child processes per project key |

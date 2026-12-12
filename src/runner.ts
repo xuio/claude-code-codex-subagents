@@ -19,7 +19,6 @@ import {
 } from "./logging.js";
 import { redactJsonValue, redactSensitiveText, sanitizeChildEnv } from "./redaction.js";
 import {
-  codexSubagentConfigOverrides,
   type McpConfigPolicy,
   modelForPreset,
   normalizeRequestedModel,
@@ -231,16 +230,16 @@ export function defaultReasoningEffort(env: NodeJS.ProcessEnv = process.env): Re
     : "medium";
 }
 
-export function defaultModel(env: NodeJS.ProcessEnv = process.env): string | undefined {
-  const value = env.CODEX_SUBAGENTS_DEFAULT_MODEL?.trim();
-  if (!value || value.includes("${")) return undefined;
-  return normalizeRequestedModel(value);
+export function defaultModel(env: NodeJS.ProcessEnv = process.env): string {
+  const value = env.CODEX_SUBAGENTS_DEFAULT_MODEL;
+  if (!value || value.includes("${")) return currentModels.astra;
+  return normalizeRequestedModel(value) ?? currentModels.astra;
 }
 
 export function resolveRequestedModel(
   options: Pick<AgentRunOptions, "model" | "modelPreset">,
   env: NodeJS.ProcessEnv = process.env,
-): string | undefined {
+): string {
   return normalizeRequestedModel(options.model) || modelForPreset(options.modelPreset) || defaultModel(env);
 }
 
@@ -266,7 +265,7 @@ export function validateRunConfiguration(
   >,
   env: NodeJS.ProcessEnv = process.env,
 ): {
-  model?: string;
+  model: string;
   reasoningEffort: ReasoningEffort;
   reasoningSummary?: ReasoningSummary;
 } {
@@ -284,7 +283,7 @@ export function validateRunConfiguration(
     .find((requested) => requested === retiredSparkModel);
   if (retiredModel) {
     throw new RunValidationError(
-      "model_preset='spark' and gpt-5.3-codex-spark are retired. Use model='gpt-6.1-sol' (preset 'sol' or 'codex'), model='gpt-6-astra' (preset 'astra'), or model='gpt-6-luna' (preset 'luna').",
+      `model_preset='spark' and gpt-5.3-codex-spark are retired. Use model='${currentModels.sol}' (preset 'sol' or 'codex'), model='${currentModels.astra}' (preset 'astra'), or model='${currentModels.luna}' (preset 'luna').`,
     );
   }
 
@@ -302,7 +301,7 @@ export function validateRunConfiguration(
     );
   if (lunaUltra) {
     throw new RunValidationError(
-      "reasoning_effort='ultra' is not supported by gpt-6-luna. Use 'max' or lower, or select gpt-6.1-sol or gpt-6-astra for Ultra.",
+      `reasoning_effort='ultra' is not supported by ${currentModels.luna}. Use 'max' or lower, or select ${currentModels.sol} or ${currentModels.astra} for Ultra.`,
     );
   }
 
@@ -400,7 +399,7 @@ export function buildCodexExecArgs(
     args.push("--sandbox", sandbox);
   }
 
-  if (model) args.push("--model", model);
+  args.push("--model", model);
   if (!resume && options.profile) args.push("--profile", options.profile);
   if (!resume && options.cwd) args.push("--cd", options.cwd);
   if (ephemeral) args.push("--ephemeral");
@@ -424,9 +423,6 @@ export function buildCodexExecArgs(
   }
   if (options.subagentRuntime?.jobMaxRuntimeSeconds !== undefined) {
     args.push("-c", `agents.job_max_runtime_seconds=${options.subagentRuntime.jobMaxRuntimeSeconds}`);
-  }
-  for (const override of codexSubagentConfigOverrides(options.codexSubagents)) {
-    args.push("-c", override);
   }
 
   if (resume) {

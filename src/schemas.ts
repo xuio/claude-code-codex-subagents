@@ -8,7 +8,7 @@ import {
   sandboxModes,
   serviceTiers,
 } from "./runner.js";
-import { modelPresets } from "./subagents.js";
+import { currentModels, modelPresets } from "./subagents.js";
 
 export const reasoningEffortSchema = z.enum(reasoningEfforts);
 export const publicReasoningSchema = z.enum(["low", "medium", "high"]);
@@ -50,7 +50,7 @@ const codexSubagentSchema = z.object({
     .describe("Exact model for this Codex subagent. Overrides model_preset."),
   model_preset: modelPresetSchema
     .optional()
-    .describe("Convenience preset: `sol`/`codex` selects gpt-6.1-sol, `astra` selects gpt-6-astra, `luna` selects gpt-6-luna. `spark` is retired."),
+    .describe(`Convenience preset: \`sol\`/\`codex\` selects ${currentModels.sol}, \`astra\` selects ${currentModels.astra}, \`luna\` selects ${currentModels.luna}. \`spark\` is retired.`),
   reasoning_effort: reasoningEffortSchema
     .optional()
     .describe("Reasoning effort for this Codex subagent."),
@@ -91,12 +91,12 @@ export const commonInputSchema = {
     .min(1)
     .optional()
     .describe(
-      "Exact Codex model, for example gpt-6.1-sol, gpt-6-astra, or gpt-6-luna. Omit to use model_preset, the plugin default, or Codex default.",
+      `Exact Codex model, for example ${currentModels.sol}, ${currentModels.astra}, or ${currentModels.luna}. Omit to use model_preset or the plugin default (${currentModels.astra} unless overridden).`,
     ),
   model_preset: modelPresetSchema
     .optional()
     .describe(
-      "Convenience model preset: `sol`/`codex` selects gpt-6.1-sol, `astra` selects gpt-6-astra, `luna` selects gpt-6-luna. `default` inherits configuration. `spark` is retired.",
+      `Convenience model preset: \`sol\`/\`codex\` selects ${currentModels.sol}, \`astra\` selects ${currentModels.astra}, \`luna\` selects ${currentModels.luna}. \`default\` uses the plugin default. \`spark\` is retired.`,
     ),
   reasoning_effort: reasoningEffortSchema
     .optional()
@@ -405,7 +405,7 @@ export const advancedInputSchema = z
       .min(1)
       .optional()
       .describe(
-        "Exact Codex model, or alias `sol` / `codex` (gpt-6.1-sol) / `astra` (gpt-6-astra) / `luna` (gpt-6-luna). Omit to inherit configuration. `spark` is retired.",
+        `Exact Codex model, or alias \`sol\` / \`codex\` (${currentModels.sol}) / \`astra\` (${currentModels.astra}) / \`luna\` (${currentModels.luna}). Defaults to ${currentModels.astra} unless overridden by CODEX_SUBAGENTS_DEFAULT_MODEL. \`spark\` is retired.`,
       ),
     model_preset: modelPresetSchema
       .optional()

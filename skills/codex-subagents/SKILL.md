@@ -14,8 +14,8 @@ Default behavior:
 - Uses non-interactive approvals so write or privileged operations fail instead of prompting.
 - Supports explicit non-sandbox/full-access execution with `full_access: true`, which maps to Codex's `--dangerously-bypass-approvals-and-sandbox` flag and allows DNS/network plus unrestricted file and git writes.
 - Lets the caller set model, reasoning effort, project directory, timeout, and parallelism per agent. Put uncommon settings under `advanced`.
-- Supports `advanced.model: "sol"` or `"codex"` for GPT-6.1 Sol (`gpt-6.1-sol`), `"astra"` for GPT-6 Astra (`gpt-6-astra`), and `"luna"` for GPT-6 Luna (`gpt-6-luna`).
-- Supports nested Codex subagents by passing `advanced.codex_subagents`, `advanced.subagent_tasks`, and `advanced.subagent_runtime`; custom agents are sent as Codex `agents.<name>...` config overrides for the child run.
+- Defaults to GPT-6.3 Astra (`gpt-6.3-astra`) unless the server sets `CODEX_SUBAGENTS_DEFAULT_MODEL`.
+- Supports nested Codex subagents by passing `advanced.codex_subagents`, `advanced.subagent_tasks`, and `advanced.subagent_runtime`. Codex reads custom agent definitions from temporary TOML files.
 - Supports persistent Codex sessions through the `session_id` returned by `codex_task` and `codex_task_group`; use `codex_followup` to continue, steer, wait on, cancel, or otherwise manage the same Codex context.
 - Supports `codex_wait_any` for harvesting whichever background Codex session finishes first when Claude launched several sessions in parallel.
 - Supports structured results with `advanced.output_contract` or `advanced.output_schema`; use these when Claude must merge, compare, or aggregate Codex outputs.
@@ -41,7 +41,7 @@ When the user explicitly asks Codex to edit files, write to git, use DNS/network
 
 Prefer top-level `reasoning: "medium"` for exploration and `high` only when the task is complex enough to justify the extra latency and token usage. Use `advanced.reasoning: "xhigh"` only when explicitly requested. Use only the reasoning levels enabled by the server configuration. Do not use `minimal`; the plugin rejects it because Codex currently auto-attaches `web_search`, which the API does not allow with minimal reasoning.
 
-Omit `advanced.model` to inherit the plugin environment default or Codex configuration. When selecting a model, use `sol`/`codex` for general coding, `astra` for the most demanding work, and `luna` for focused, repeatable tasks. Exact model IDs remain accepted, including provider-specific IDs; availability depends on the installed CLI, signed-in account, and workspace. Use exact IDs without appending a `-codex` suffix.
+Omit `advanced.model` unless the user requests a model. Use `"astra"` for GPT-6.3 Astra, `"sol"` or `"codex"` for GPT-6.1 Sol, and `"luna"` for GPT-6 Luna. Preserve exact model IDs, including provider-specific IDs. Availability depends on the installed CLI, signed-in account, and workspace. Use exact IDs without appending a `-codex` suffix.
 
 Spark is retired. If a saved request uses `spark` or `gpt-5.3-codex-spark`, select `sol`, `astra`, or `luna` before retrying.
 

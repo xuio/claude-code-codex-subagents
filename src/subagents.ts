@@ -7,7 +7,7 @@ export const modelPresets = ["default", "codex", "sol", "astra", "luna", "spark"
 export type ModelPreset = (typeof modelPresets)[number];
 export const currentModels = {
   sol: "gpt-6.1-sol",
-  astra: "gpt-6-astra",
+  astra: "gpt-6.3-astra",
   luna: "gpt-6-luna",
 } as const;
 export const retiredSparkModel = "gpt-5.3-codex-spark";
@@ -153,58 +153,6 @@ export function serializeCodexSubagent(definition: CodexSubagentDefinition): str
   return `${lines.join("\n")}\n`;
 }
 
-function tomlPathSegment(key: string): string {
-  return /^[A-Za-z0-9_-]+$/.test(key) ? key : JSON.stringify(key);
-}
-
-function appendConfigOverride(
-  overrides: string[],
-  pathPrefix: string,
-  value: unknown,
-): void {
-  if (value === undefined || value === null) return;
-
-  if (Array.isArray(value) || typeof value !== "object") {
-    overrides.push(`${pathPrefix}=${tomlValue(value)}`);
-    return;
-  }
-
-  for (const [key, childValue] of Object.entries(value as Record<string, unknown>)) {
-    appendConfigOverride(overrides, `${pathPrefix}.${tomlPathSegment(key)}`, childValue);
-  }
-}
-
-export function codexSubagentConfigOverrides(
-  definitions: CodexSubagentDefinition[] = [],
-): string[] {
-  const overrides: string[] = [];
-
-  for (const definition of definitions) {
-    const prefix = `agents.${tomlPathSegment(definition.name)}`;
-    appendConfigOverride(overrides, `${prefix}.description`, definition.description);
-    appendConfigOverride(
-      overrides,
-      `${prefix}.developer_instructions`,
-      definition.developerInstructions,
-    );
-    appendConfigOverride(overrides, `${prefix}.nickname_candidates`, definition.nicknameCandidates);
-
-    const model = normalizeRequestedModel(definition.model) || modelForPreset(definition.modelPreset);
-    appendConfigOverride(overrides, `${prefix}.model`, model);
-    appendConfigOverride(
-      overrides,
-      `${prefix}.model_reasoning_effort`,
-      definition.reasoningEffort,
-    );
-    appendConfigOverride(overrides, `${prefix}.sandbox_mode`, definition.sandbox);
-    // Full custom subagent definitions are written into the temporary CODEX_HOME.
-    // Keep argv overrides to non-secret scalar routing fields so nested MCP config
-    // and extra config cannot leak through local process inspection.
-  }
-
-  return overrides;
-}
-
 async function exists(candidate: string): Promise<boolean> {
   try {
     await lstat(candidate);
@@ -284,7 +232,7 @@ export function buildSubagentPromptPrefix(
   ];
 
   for (const definition of definitions) {
-    const model = definition.model?.trim() || modelForPreset(definition.modelPreset) || "inherited";
+    const model = normalizeRequestedModel(definition.model) || modelForPreset(definition.modelPreset) || "inherited";
     lines.push(
       `- ${definition.name}: ${definition.description} (model: ${model}, reasoning: ${
         definition.reasoningEffort ?? "inherited"

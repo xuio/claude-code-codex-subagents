@@ -21908,7 +21908,7 @@ import path3 from "node:path";
 var modelPresets = ["default", "codex", "sol", "astra", "luna", "spark"];
 var currentModels = {
   sol: "gpt-6.1-sol",
-  astra: "gpt-6-astra",
+  astra: "gpt-6.3-astra",
   luna: "gpt-6-luna"
 };
 var retiredSparkModel = "gpt-5.3-codex-spark";
@@ -22005,41 +22005,6 @@ function serializeCodexSubagent(definition) {
   return `${lines.join("\n")}
 `;
 }
-function tomlPathSegment(key) {
-  return /^[A-Za-z0-9_-]+$/.test(key) ? key : JSON.stringify(key);
-}
-function appendConfigOverride(overrides, pathPrefix, value) {
-  if (value === void 0 || value === null) return;
-  if (Array.isArray(value) || typeof value !== "object") {
-    overrides.push(`${pathPrefix}=${tomlValue(value)}`);
-    return;
-  }
-  for (const [key, childValue] of Object.entries(value)) {
-    appendConfigOverride(overrides, `${pathPrefix}.${tomlPathSegment(key)}`, childValue);
-  }
-}
-function codexSubagentConfigOverrides(definitions = []) {
-  const overrides = [];
-  for (const definition of definitions) {
-    const prefix = `agents.${tomlPathSegment(definition.name)}`;
-    appendConfigOverride(overrides, `${prefix}.description`, definition.description);
-    appendConfigOverride(
-      overrides,
-      `${prefix}.developer_instructions`,
-      definition.developerInstructions
-    );
-    appendConfigOverride(overrides, `${prefix}.nickname_candidates`, definition.nicknameCandidates);
-    const model = normalizeRequestedModel(definition.model) || modelForPreset(definition.modelPreset);
-    appendConfigOverride(overrides, `${prefix}.model`, model);
-    appendConfigOverride(
-      overrides,
-      `${prefix}.model_reasoning_effort`,
-      definition.reasoningEffort
-    );
-    appendConfigOverride(overrides, `${prefix}.sandbox_mode`, definition.sandbox);
-  }
-  return overrides;
-}
 async function exists(candidate) {
   try {
     await lstat(candidate);
@@ -22099,7 +22064,7 @@ function buildSubagentPromptPrefix(definitions, tasks = []) {
     definitions.length ? `Custom agents available: ${definitions.map((definition) => definition.name).join(", ")}.` : "No custom agents were defined; use built-in Codex agents only."
   ];
   for (const definition of definitions) {
-    const model = definition.model?.trim() || modelForPreset(definition.modelPreset) || "inherited";
+    const model = normalizeRequestedModel(definition.model) || modelForPreset(definition.modelPreset) || "inherited";
     lines.push(
       `- ${definition.name}: ${definition.description} (model: ${model}, reasoning: ${definition.reasoningEffort ?? "inherited"}, sandbox: ${definition.sandbox ?? "inherited"})`
     );
@@ -22318,9 +22283,9 @@ function defaultReasoningEffort(env = process.env) {
   return value !== "minimal" && enabledReasoningEfforts(env).includes(value) ? value : "medium";
 }
 function defaultModel(env = process.env) {
-  const value = env.CODEX_SUBAGENTS_DEFAULT_MODEL?.trim();
-  if (!value || value.includes("${")) return void 0;
-  return normalizeRequestedModel(value);
+  const value = env.CODEX_SUBAGENTS_DEFAULT_MODEL;
+  if (!value || value.includes("${")) return currentModels.astra;
+  return normalizeRequestedModel(value) ?? currentModels.astra;
 }
 function resolveRequestedModel(options, env = process.env) {
   return normalizeRequestedModel(options.model) || modelForPreset(options.modelPreset) || defaultModel(env);
@@ -22344,7 +22309,7 @@ function validateRunConfiguration(options, env = process.env) {
   const retiredModel = [model, ...nestedConfigurations.map((agent) => agent.model)].find((requested) => requested === retiredSparkModel);
   if (retiredModel) {
     throw new RunValidationError(
-      "model_preset='spark' and gpt-5.3-codex-spark are retired. Use model='gpt-6.1-sol' (preset 'sol' or 'codex'), model='gpt-6-astra' (preset 'astra'), or model='gpt-6-luna' (preset 'luna')."
+      `model_preset='spark' and gpt-5.3-codex-spark are retired. Use model='${currentModels.sol}' (preset 'sol' or 'codex'), model='${currentModels.astra}' (preset 'astra'), or model='${currentModels.luna}' (preset 'luna').`
     );
   }
   for (const effort of [reasoningEffort, ...nestedConfigurations.map((agent) => agent.reasoningEffort)]) {
@@ -22358,7 +22323,7 @@ function validateRunConfiguration(options, env = process.env) {
   );
   if (lunaUltra) {
     throw new RunValidationError(
-      "reasoning_effort='ultra' is not supported by gpt-6-luna. Use 'max' or lower, or select gpt-6.1-sol or gpt-6-astra for Ultra."
+      `reasoning_effort='ultra' is not supported by ${currentModels.luna}. Use 'max' or lower, or select ${currentModels.sol} or ${currentModels.astra} for Ultra.`
     );
   }
   if (reasoningEffort === "minimal") {
@@ -22433,7 +22398,7 @@ function buildCodexExecArgs(options, outputPath, env = process.env) {
   } else {
     args.push("--sandbox", sandbox);
   }
-  if (model) args.push("--model", model);
+  args.push("--model", model);
   if (!resume && options.profile) args.push("--profile", options.profile);
   if (!resume && options.cwd) args.push("--cd", options.cwd);
   if (ephemeral) args.push("--ephemeral");
@@ -22457,9 +22422,6 @@ function buildCodexExecArgs(options, outputPath, env = process.env) {
   }
   if (options.subagentRuntime?.jobMaxRuntimeSeconds !== void 0) {
     args.push("-c", `agents.job_max_runtime_seconds=${options.subagentRuntime.jobMaxRuntimeSeconds}`);
-  }
-  for (const override of codexSubagentConfigOverrides(options.codexSubagents)) {
-    args.push("-c", override);
   }
   if (resume) {
     if (options.resumeLast) args.push("--last");
@@ -27140,7 +27102,7 @@ var codexSubagentSchema = external_exports.object({
   developer_instructions: external_exports.string().trim().min(1).describe("Core instructions defining this Codex subagent's behavior."),
   nickname_candidates: external_exports.array(external_exports.string().trim().min(1)).min(1).optional().describe("Optional display nicknames for multiple instances of this subagent."),
   model: external_exports.string().trim().min(1).optional().describe("Exact model for this Codex subagent. Overrides model_preset."),
-  model_preset: modelPresetSchema.optional().describe("Convenience preset: `sol`/`codex` selects gpt-6.1-sol, `astra` selects gpt-6-astra, `luna` selects gpt-6-luna. `spark` is retired."),
+  model_preset: modelPresetSchema.optional().describe(`Convenience preset: \`sol\`/\`codex\` selects ${currentModels.sol}, \`astra\` selects ${currentModels.astra}, \`luna\` selects ${currentModels.luna}. \`spark\` is retired.`),
   reasoning_effort: reasoningEffortSchema.optional().describe("Reasoning effort for this Codex subagent."),
   sandbox: sandboxModeSchema.optional().describe("Sandbox mode for this Codex subagent. Parent runtime overrides still apply."),
   mcp_servers: looseRecordSchema.optional().describe("Optional Codex mcp_servers config for this custom subagent."),
@@ -27159,10 +27121,10 @@ var subagentRuntimeSchema = external_exports.object({
 });
 var commonInputSchema = {
   model: external_exports.string().trim().min(1).optional().describe(
-    "Exact Codex model, for example gpt-6.1-sol, gpt-6-astra, or gpt-6-luna. Omit to use model_preset, the plugin default, or Codex default."
+    `Exact Codex model, for example ${currentModels.sol}, ${currentModels.astra}, or ${currentModels.luna}. Omit to use model_preset or the plugin default (${currentModels.astra} unless overridden).`
   ),
   model_preset: modelPresetSchema.optional().describe(
-    "Convenience model preset: `sol`/`codex` selects gpt-6.1-sol, `astra` selects gpt-6-astra, `luna` selects gpt-6-luna. `default` inherits configuration. `spark` is retired."
+    `Convenience model preset: \`sol\`/\`codex\` selects ${currentModels.sol}, \`astra\` selects ${currentModels.astra}, \`luna\` selects ${currentModels.luna}. \`default\` uses the plugin default. \`spark\` is retired.`
   ),
   reasoning_effort: reasoningEffortSchema.optional().describe(
     "Codex model reasoning effort. Prefer medium by default, low for simple checks, high/xhigh for difficult analysis. `minimal` is rejected because Codex currently auto-attaches web_search, which the API does not allow with minimal reasoning."
@@ -27347,7 +27309,7 @@ var codexRoleDefaults = {
 };
 var advancedInputSchema = external_exports.object({
   model: external_exports.string().trim().min(1).optional().describe(
-    "Exact Codex model, or alias `sol` / `codex` (gpt-6.1-sol) / `astra` (gpt-6-astra) / `luna` (gpt-6-luna). Omit to inherit configuration. `spark` is retired."
+    `Exact Codex model, or alias \`sol\` / \`codex\` (${currentModels.sol}) / \`astra\` (${currentModels.astra}) / \`luna\` (${currentModels.luna}). Defaults to ${currentModels.astra} unless overridden by CODEX_SUBAGENTS_DEFAULT_MODEL. \`spark\` is retired.`
   ),
   model_preset: modelPresetSchema.optional().describe("Compatibility preset retained for older callers. Prefer advanced.model for new calls."),
   reasoning: reasoningEffortSchema.optional().describe("Advanced reasoning effort. Use xhigh only when explicitly requested. Server feature flags control additional efforts; minimal is rejected."),
@@ -27653,11 +27615,11 @@ var usageGuide = [
   "- Use codex_followup mode cancel to stop a background or actively running Codex session early. The response includes whatever partial output streamed before the interrupt, and the matching Codex Desktop thread is archived best-effort when supported.",
   '- If a tool returns error.kind "backpressure", reduce max_parallel or wait before retrying. codex://status exposes current queue/session limits.',
   "- If a response mentions outputArtifacts, use the artifact paths for full retained output instead of asking Codex to resend huge stdout/stderr.",
-  "- Omit advanced.model to inherit configuration, or select sol/codex (gpt-6.1-sol) for general coding and astra (gpt-6-astra) for the most demanding work, and luna (gpt-6-luna) for focused, efficient tasks.",
+  `- Omit advanced.model for the plugin default (${currentModels.astra} unless overridden by CODEX_SUBAGENTS_DEFAULT_MODEL). Select astra (${currentModels.astra}), sol/codex (${currentModels.sol}), or luna (${currentModels.luna}) to request a specific model.`,
   '- Use reasoning "medium" by default, "low" for simple checks, and "high" for difficult analysis. Use advanced.reasoning xhigh only when explicitly requested and supported by the model.',
   ...reasoningEfforts.includes("max") ? ["- Max reasoning is enabled by the server configuration. Use advanced.reasoning max only when explicitly requested."] : [],
   ...reasoningEfforts.includes("ultra") ? ["- Ultra reasoning is enabled by the server configuration. Use advanced.reasoning ultra only for explicitly requested automatic delegation; Luna does not support it."] : [],
-  "- Use exact model IDs gpt-6.1-sol, gpt-6-astra, and gpt-6-luna; do not append a -codex suffix.",
+  "- Use exact model IDs without appending a -codex suffix.",
   "- Spark is retired. Ask the caller to select sol, astra, or luna if a saved configuration still requests spark or gpt-5.3-codex-spark.",
   "- Do not set service_tier by default. Let Codex use its normal account/default service tier unless the user explicitly asks for a service tier.",
   "- Pass project_dir whenever Claude knows the active project directory so Codex works in the same tree as Claude Code.",

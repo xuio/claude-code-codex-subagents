@@ -4,7 +4,7 @@
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 [![Node >=20](https://img.shields.io/badge/node-%3E%3D20-339933.svg)](package.json)
 
-**Claude Code plugin for OpenAI Codex subagents.** Run Codex with GPT-6.1 Sol, Astra, or Luna,
+**Claude Code plugin for OpenAI Codex subagents.** Run Codex with GPT-6.3 Astra, GPT-6.1 Sol, or Luna,
 parallel code-review agents, and long-running Codex sessions from Claude Code
 through a daemonless Model Context Protocol (MCP) server.
 
@@ -24,7 +24,7 @@ Codex MCP server, or Codex subagents for Claude, this is the integration.
 - **Read-only by default:** Codex starts with `--sandbox read-only` and non-interactive approvals.
 - **Daemonless MCP server:** Claude launches the MCP server over stdio for the active session.
 - **Fast parallel review:** Claude can launch several independent Codex agents with bounded concurrency.
-- **Current Codex models:** Select GPT-6.1 Sol, Astra, or Luna with simple model aliases.
+- **Current Codex models:** GPT-6.3 Astra is the default. Choose Sol or Luna with a model alias.
 - **Persistent sessions:** App-server sessions keep Codex context across prompts and support live steering.
 - **Codex desktop friendly:** The plugin prefers the Codex binary shipped inside `Codex.app` and creates normal Codex threads with task names for Desktop history.
 - **Debuggable:** Verbose JSONL logging, diagnostics bundles, progress events, per-session resources, and recovery hints are built in.
@@ -155,13 +155,15 @@ when a single rolled-up response is useful.
 ### Choose A Model
 
 ```text
-Use Codex with GPT-6.1 Sol to review the tool descriptions.
+Use Codex with GPT-6.3 Astra to review the tool descriptions.
 ```
 
-Claude can pass `advanced.model: "sol"` (or `"codex"`) for `gpt-6.1-sol`,
-`"astra"` for `gpt-6-astra`, or `"luna"` for `gpt-6-luna`. Omit the model to
-inherit configuration. Spark is retired; saved Spark requests return a migration
-message. See [model and reasoning options](docs/USAGE.md#models-and-reasoning).
+The plugin defaults to **GPT-6.3 Astra** (`gpt-6.3-astra`). Set
+`CODEX_SUBAGENTS_DEFAULT_MODEL` on the MCP server to change that default.
+
+For a single task, set `advanced.model` to `"astra"` for GPT-6.3 Astra,
+`"sol"` or `"codex"` for GPT-6.1 Sol, or `"luna"` for GPT-6 Luna.
+You can also pass an exact model ID. See [model and reasoning options](docs/USAGE.md#models-and-reasoning).
 
 ### Keep A Codex Session Alive
 
@@ -289,7 +291,7 @@ See [Development](docs/DEVELOPMENT.md) for the full test matrix.
 
 ## Project Status
 
-Current release: `v0.3.1`.
+Current release: `v0.3.2`.
 
 This project is early, but it is already tested across:
 

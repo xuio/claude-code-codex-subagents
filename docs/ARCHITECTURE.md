@@ -58,8 +58,8 @@ The default command line uses read-only sandboxing and non-interactive approvals
 Prompt text is sent through stdin so task bodies do not appear in the process
 argument list.
 
-Nested subagent MCP/skills/extra config is written into a temporary Codex home
-instead of being exposed through argv. The temp home is removed after the run.
+Codex loads nested agent definitions, including models and instructions, from
+`agents/*.toml` in a temporary Codex home. The plugin removes it after the run.
 
 Full access is available only when the tool call sets `full_access: true`.
 

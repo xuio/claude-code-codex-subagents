@@ -1,5 +1,7 @@
 import { execFileSync } from "node:child_process";
-import { existsSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import os from "node:os";
+import path from "node:path";
 
 const desktopCodex = "/Applications/Codex.app/Contents/Resources/codex";
 const codex = process.env.CLAUDE_REAL_CODEX_BIN ?? process.env.CODEX_SUBAGENTS_CODEX_BIN ??
@@ -14,6 +16,8 @@ function assert(condition, message, details) {
 function run(args, options = {}) {
   return execFileSync(codex, args, {
     encoding: "utf8",
+    env: options.env,
+    cwd: options.cwd,
     maxBuffer: options.maxBuffer ?? 16 * 1024 * 1024,
   });
 }
@@ -37,27 +41,32 @@ const features = run(["features", "list"]);
 assert(features.includes("multi_agent"), "Codex runtime should expose multi_agent feature", features);
 
 const models = JSON.parse(run(["debug", "models", "--bundled"], { maxBuffer: 64 * 1024 * 1024 }));
-const preferredModels = ["gpt-6.1-sol", "gpt-6-astra", "gpt-6-luna"];
-const availableModels = (models.models ?? []).filter((model) => preferredModels.includes(model.slug));
-assert(availableModels.length > 0, "Codex catalog should offer a supported current model", models);
-const model = availableModels[0];
+const model = models.models?.find((entry) => entry.slug === "gpt-6.3-astra");
+assert(model, "Codex catalog should offer the plugin default gpt-6.3-astra");
 assert(model.supported_reasoning_levels?.some((level) => level.effort === "max"),
   "Current Codex models should support max reasoning", model);
 
-run([
-  "debug",
-  "prompt-input",
-  "-c",
-  'approval_policy="never"',
-  "-c",
-  'sandbox_mode="read-only"',
-  "-c",
-  'agents.ui_sol.description="Fast focused UI iteration."',
-  "-c",
-  'agents.ui_sol.developer_instructions="Stay scoped and concise."',
-  "-c",
-  `agents.ui_sol.model="${model.slug}"`,
-  "probe",
-]);
+const home = mkdtempSync(path.join(os.tmpdir(), "codex-runtime-probe-"));
+try {
+  mkdirSync(path.join(home, "agents"));
+  writeFileSync(path.join(home, "agents", "01-ui_astra.toml"), [
+    'name = "ui_astra"',
+    'description = "Fast focused UI iteration."',
+    'developer_instructions = "Stay scoped and concise."',
+    `model = "${model.slug}"`,
+  ].join("\n"));
+  const prompt = run([
+    "debug", "prompt-input",
+    "-c", 'approval_policy="never"',
+    "-c", 'sandbox_mode="read-only"',
+    "-c", `model="${model.slug}"`,
+    "-c", "agents.max_threads=4",
+    "probe",
+  ], { cwd: home, env: { ...process.env, CODEX_HOME: home } });
+  assert(prompt.includes("ui_astra") && prompt.includes(model.slug),
+    "Codex should discover the custom Astra agent in the temporary home");
+} finally {
+  rmSync(home, { recursive: true, force: true });
+}
 
 console.log(`Codex runtime probe passed (${version})`);

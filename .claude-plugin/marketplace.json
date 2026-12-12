@@ -1,7 +1,7 @@
 {
   "name": "codex-subagents",
   "metadata": {
-    "description": "OpenAI Codex subagents for Claude Code: Sol, Astra, Luna, parallel reviews, and persistent sessions."
+    "description": "OpenAI Codex subagents for Claude Code: GPT-6.3 Astra, Sol, Luna, parallel reviews, and persistent sessions."
   },
   "owner": {
     "name": "xuio",

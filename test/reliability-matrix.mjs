@@ -16,6 +16,9 @@ const transport = new StdioClientTransport({
   env: {
     ...process.env,
     CODEX_SUBAGENTS_CODEX_BIN: fakeCodex,
+    CODEX_SUBAGENTS_DEFAULT_MODEL: "",
+    CODEX_SUBAGENTS_MAX_GLOBAL_PROCESSES: "4",
+    CODEX_SUBAGENTS_MAX_PROJECT_PROCESSES: "4",
     CODEX_SUBAGENTS_ENABLE_LEGACY_TOOLS: "1",
     CODEX_SUBAGENTS_ENABLE_DEBUG_TOOLS: "1",
     CLAUDE_PROJECT_DIR: projectDir,
@@ -72,12 +75,15 @@ try {
   );
   assert(status.structuredContent.defaultSandbox === "read-only", "default sandbox should be read-only");
 
+  assert(status.structuredContent.defaultModel === "gpt-6.3-astra", "status should report the Astra default");
+
   const defaultProject = await callTool("run_agent", {
     prompt: "matrix-default-project RUN_COMMAND_EVENT",
   });
   const defaultAgent = defaultProject.structuredContent?.agent;
   assert(defaultAgent?.ok, "run_agent should succeed with CLAUDE_PROJECT_DIR", defaultProject);
   assert(defaultAgent.cwd === projectDir, "run_agent should default to CLAUDE_PROJECT_DIR", defaultAgent);
+  assert(defaultAgent.model === "gpt-6.3-astra", "run_agent should default to GPT-6.3 Astra", defaultAgent);
   assert(defaultAgent.sandbox === "read-only", "run_agent should default to read-only", defaultAgent);
   assert(defaultAgent.serviceTier === undefined, "run_agent should not default service_tier", defaultAgent);
   assert(
@@ -191,16 +197,15 @@ try {
     "minimal reasoning validation should not spawn Codex",
   );
 
-  const parallelStarted = Date.now();
+  const delayMs = 120;
   const parallel = await callTool("run_agents", {
     agents: Array.from({ length: 5 }, (_, index) => ({
       name: `parallel-${index + 1}`,
-      prompt: `matrix-parallel-${index + 1} DELAY_MS=120`,
+      prompt: `matrix-parallel-${index + 1} DELAY_MS=${delayMs}`,
       project_dir: projectDir,
     })),
     max_parallel: 3,
   });
-  const parallelDuration = Date.now() - parallelStarted;
   assert(parallel.structuredContent?.ok, "run_agents should succeed for parallel matrix", parallel);
   assert(
     parallel.structuredContent.agents?.length === 5,
@@ -212,9 +217,16 @@ try {
     "parallel agents should all use project_dir",
     parallel.structuredContent.agents,
   );
-  assert(parallelDuration < 650, "parallel agents should complete substantially faster than sequential", {
-    parallelDuration,
-  });
+  // Measure overlap in the fake workers, excluding process startup and MCP overhead.
+  const starts = (await readCalls())
+    .filter((call) => call.prompt?.includes("matrix-parallel-"))
+    .map((call) => call.at)
+    .sort((a, b) => a - b);
+  assert(starts.length === 5, "expected five parallel worker starts", starts);
+  const peak = Math.max(...starts.map((now) =>
+    starts.filter((start) => start <= now && now - start < delayMs).length,
+  ));
+  assert(peak === 3, "workers should overlap up to max_parallel", { starts, peak });
 
   const frontDoorParallel = await callTool("ask_codex_parallel", {
     tasks: [
@@ -366,12 +378,12 @@ try {
     nestedCall.prompt,
   );
   assert(
-    nestedCall.args.includes('agents.ui_sol.model="gpt-6.1-sol"') &&
+    !nestedCall.args.some((arg) => arg.startsWith("agents.ui_sol.")) &&
       !nestedCall.args.some((arg) => arg.includes("mcp_servers") || arg.includes("skills.config") || arg.includes("model_verbosity")) &&
       nestedCall.args.includes("agents.max_threads=4") &&
       nestedCall.args.includes("agents.max_depth=2") &&
       nestedCall.args.includes("agents.job_max_runtime_seconds=900"),
-    "nested Codex args should include safe Sol/runtime overrides without nested MCP, skills, or extra config",
+    "nested Codex args should include runtime limits and leave agent definitions in TOML",
     nestedCall.args,
   );
   const agentToml = Object.values(nestedCall.agentFiles).join("\n");

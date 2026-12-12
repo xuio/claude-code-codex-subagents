@@ -36,7 +36,7 @@ Launch three Codex subagents in parallel: one for API behavior, one for tests, a
 
 ## Models
 
-Use `sol`/`codex` for GPT-6.1 Sol, `astra` for GPT-6 Astra, or `luna` for GPT-6 Luna:
+The default is GPT-6.3 Astra (`astra`). To switch models, use `sol` or `codex` for GPT-6.1 Sol and `luna` for GPT-6 Luna.
 
 ```json
 {
@@ -47,7 +47,7 @@ Use `sol`/`codex` for GPT-6.1 Sol, `astra` for GPT-6 Astra, or `luna` for GPT-6 
 }
 ```
 
-Omit the model to inherit configuration. Spark is retired. Advanced reasoning
+Set `CODEX_SUBAGENTS_DEFAULT_MODEL` to change the default. Spark is retired. Advanced reasoning
 supports `xhigh` when explicitly requested. Additional levels require developer opt-ins.
 
 ## Full Access

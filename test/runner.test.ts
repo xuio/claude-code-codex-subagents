@@ -34,7 +34,7 @@ describe("buildCodexExecArgs", () => {
   it.each([
     ["sol", "gpt-6.1-sol", "max"],
     ["codex", "gpt-6.1-sol", "ultra"],
-    ["astra", "gpt-6-astra", "ultra"],
+    ["astra", "gpt-6.3-astra", "ultra"],
     ["luna", "gpt-6-luna", "max"],
   ] as const)("passes %s and %s with %s reasoning through all configuration paths", (alias, model, effort) => {
     expect(advancedInputSchema.safeParse({ model: alias, reasoning: effort }).success).toBe(false);
@@ -47,9 +47,21 @@ describe("buildCodexExecArgs", () => {
     }
   });
 
-  it("inherits model configuration when no explicit model is selected", () => {
-    expect(buildCodexExecArgs({}, "/tmp/out.md", {})).not.toContain("--model");
-    expect(resolveRequestedModel({ modelPreset: "default" }, { CODEX_SUBAGENTS_DEFAULT_MODEL: "astra" })).toBe("gpt-6-astra");
+  it("defaults new and resumed runs to GPT-6.3 Astra", () => {
+    for (const options of [{}, { resumeLast: true }]) {
+      const args = buildCodexExecArgs(options, "/tmp/out.md", {});
+      expect(args[args.indexOf("--model") + 1]).toBe("gpt-6.3-astra");
+    }
+    for (const value of ["  ", "${CODEX_SUBAGENTS_DEFAULT_MODEL}"]) {
+      expect(resolveRequestedModel({ modelPreset: "default" }, { CODEX_SUBAGENTS_DEFAULT_MODEL: value })).toBe("gpt-6.3-astra");
+    }
+  });
+
+  it("honors model, preset, and environment overrides in that order", () => {
+    const env = { CODEX_SUBAGENTS_DEFAULT_MODEL: "sol" };
+    expect(resolveRequestedModel({ modelPreset: "default" }, env)).toBe("gpt-6.1-sol");
+    expect(resolveRequestedModel({ modelPreset: "astra" }, env)).toBe("gpt-6.3-astra");
+    expect(resolveRequestedModel({ model: "gpt-6-astra", modelPreset: "astra" }, env)).toBe("gpt-6-astra");
   });
 
   it("rejects Luna Ultra in parent and nested-agent configurations", () => {
@@ -197,7 +209,7 @@ describe("buildCodexExecArgs", () => {
   });
 
   it.each(["spark", "gpt-5.3-codex-spark"])("rejects retired model %s before starting Codex", (model) => {
-    expect(() => buildCodexExecArgs({ model }, "/tmp/out.md", {})).toThrow(/retired.*gpt-6.1-sol.*gpt-6-astra/);
+    expect(() => buildCodexExecArgs({ model }, "/tmp/out.md", {})).toThrow(/retired.*gpt-6.1-sol.*gpt-6.3-astra/);
   });
 
   it("rejects minimal reasoning before starting Codex", () => {
@@ -373,11 +385,10 @@ describe("runAgent", () => {
     expect(calls[0].prompt).toContain("Spawn ui_sol: Inspect the toolbar.");
     expect(calls[0].args[calls[0].args.indexOf("--model") + 1]).toBe("gpt-6.1-sol");
     expect(calls[0].args).toContain("agents.max_threads=4");
-    expect(calls[0].args).toContain('agents.ui_sol.description="Fast focused UI iteration."');
-    expect(calls[0].args).toContain(
-      'agents.ui_sol.developer_instructions="Stay scoped and concise."',
+    expect(calls[0].args.some((arg: string) => arg.startsWith("agents.ui_sol."))).toBe(false);
+    expect(Object.values(calls[0].agentFiles).join("\n")).toContain(
+      'developer_instructions = "Stay scoped and concise."',
     );
-    expect(calls[0].args).toContain('agents.ui_sol.model="gpt-6.1-sol"');
     expect(Object.values(calls[0].agentFiles).join("\n")).toContain(
       'model = "gpt-6.1-sol"',
     );

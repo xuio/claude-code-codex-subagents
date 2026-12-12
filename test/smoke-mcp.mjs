@@ -354,7 +354,7 @@ try {
   );
 
   for (const [model, expectedModel, reasoning] of [
-    ["astra", "gpt-6-astra", "xhigh"],
+    ["astra", "gpt-6.3-astra", "xhigh"],
     ["luna", "gpt-6-luna", "high"],
   ]) {
     const currentModel = await callTool("codex_task", {

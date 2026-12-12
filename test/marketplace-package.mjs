@@ -55,11 +55,11 @@ try {
       description: "Marketplace package verification",
       prompt: "Verify the packaged server.",
       project_dir: projectDir,
-      advanced: { model: "sol", include_diagnostics: true },
+      advanced: { include_diagnostics: true },
     },
   }, CallToolResultSchema);
   assert.equal(result.structuredContent?.ok, true);
-  assert.equal(result.structuredContent?.diagnostics?.model, "gpt-6.1-sol");
+  assert.equal(result.structuredContent?.diagnostics?.model, "gpt-6.3-astra");
   assert.equal(result.structuredContent?.diagnostics?.sandbox, "read-only");
   console.log("Marketplace package works without npm install or node_modules");
 } finally {
