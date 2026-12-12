@@ -36,7 +36,7 @@ Launch three Codex subagents in parallel: one for API behavior, one for tests, a
 
 ## Models
 
-The default is GPT-6.3 Astra (`astra`). To switch models, use `sol` or `codex` for GPT-6.1 Sol and `luna` for GPT-6 Luna.
+The default is GPT-6.3 Astra (`astra` or `codex`). To switch models, use `sol` for GPT-6.2 Sol and `luna` for GPT-6 Luna.
 
 ```json
 {

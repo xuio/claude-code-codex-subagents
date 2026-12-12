@@ -1,5 +1,10 @@
 # Release Notes
 
+## v0.3.3
+
+- Updated `sol` to GPT-6.2 Sol (`gpt-6.2-sol`).
+- Moved `codex` to GPT-6.3 Astra (`gpt-6.3-astra`), matching `astra` and the plugin default. If you previously used `codex` for Sol, switch to `sol` or pin `gpt-6.1-sol`.
+
 ## v0.3.2
 
 - Made GPT-6.3 Astra (`gpt-6.3-astra`) the default and updated the `astra` alias. Explicit models, presets, and `CODEX_SUBAGENTS_DEFAULT_MODEL` still take precedence.

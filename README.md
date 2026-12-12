@@ -4,7 +4,7 @@
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 [![Node >=20](https://img.shields.io/badge/node-%3E%3D20-339933.svg)](package.json)
 
-**Claude Code plugin for OpenAI Codex subagents.** Run Codex with GPT-6.3 Astra, GPT-6.1 Sol, or Luna,
+**Claude Code plugin for OpenAI Codex subagents.** Run Codex with GPT-6.3 Astra, GPT-6.2 Sol, or Luna,
 parallel code-review agents, and long-running Codex sessions from Claude Code
 through a daemonless Model Context Protocol (MCP) server.
 
@@ -161,8 +161,8 @@ Use Codex with GPT-6.3 Astra to review the tool descriptions.
 The plugin defaults to **GPT-6.3 Astra** (`gpt-6.3-astra`). Set
 `CODEX_SUBAGENTS_DEFAULT_MODEL` on the MCP server to change that default.
 
-For a single task, set `advanced.model` to `"astra"` for GPT-6.3 Astra,
-`"sol"` or `"codex"` for GPT-6.1 Sol, or `"luna"` for GPT-6 Luna.
+For a single task, set `advanced.model` to `"astra"` or `"codex"` for GPT-6.3 Astra,
+`"sol"` for GPT-6.2 Sol, or `"luna"` for GPT-6 Luna.
 You can also pass an exact model ID. See [model and reasoning options](docs/USAGE.md#models-and-reasoning).
 
 ### Keep A Codex Session Alive
@@ -291,7 +291,7 @@ See [Development](docs/DEVELOPMENT.md) for the full test matrix.
 
 ## Project Status
 
-Current release: `v0.3.2`.
+Current release: `v0.3.3`.
 
 This project is early, but it is already tested across:
 

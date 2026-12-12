@@ -24,8 +24,8 @@ afterEach(async () => {
 
 describe("Codex subagent helpers", () => {
   it("maps current model presets", () => {
-    expect(modelForPreset("sol")).toBe("gpt-6.1-sol");
-    expect(modelForPreset("codex")).toBe("gpt-6.1-sol");
+    expect(modelForPreset("sol")).toBe("gpt-6.2-sol");
+    expect(modelForPreset("codex")).toBe("gpt-6.3-astra");
     expect(modelForPreset("astra")).toBe("gpt-6.3-astra");
     expect(modelForPreset("luna")).toBe("gpt-6-luna");
     expect(modelForPreset("default")).toBeUndefined();
@@ -70,7 +70,7 @@ describe("Codex subagent helpers", () => {
     });
 
     expect(toml).toContain('name = "ui_sol"');
-    expect(toml).toContain('model = "gpt-6.1-sol"');
+    expect(toml).toContain('model = "gpt-6.2-sol"');
     expect(toml).toContain('model_reasoning_effort = "medium"');
     expect(toml).toContain('sandbox_mode = "read-only"');
     expect(toml).toContain("[mcp_servers.docs]");
@@ -150,7 +150,7 @@ describe("Codex subagent helpers", () => {
       path.join(prepared.tempCodexHome!, "agents", "01-review_sol.toml"),
       "utf8",
     );
-    expect(files).toContain('model = "gpt-6.1-sol"');
+    expect(files).toContain('model = "gpt-6.2-sol"');
 
     await prepared.cleanup();
     await expect(stat(prepared.tempCodexHome!)).rejects.toThrow();

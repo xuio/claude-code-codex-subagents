@@ -50,7 +50,7 @@ const codexSubagentSchema = z.object({
     .describe("Exact model for this Codex subagent. Overrides model_preset."),
   model_preset: modelPresetSchema
     .optional()
-    .describe(`Convenience preset: \`sol\`/\`codex\` selects ${currentModels.sol}, \`astra\` selects ${currentModels.astra}, \`luna\` selects ${currentModels.luna}. \`spark\` is retired.`),
+    .describe(`Convenience preset: \`astra\`/\`codex\` selects ${currentModels.astra}, \`sol\` selects ${currentModels.sol}, \`luna\` selects ${currentModels.luna}. \`spark\` is retired.`),
   reasoning_effort: reasoningEffortSchema
     .optional()
     .describe("Reasoning effort for this Codex subagent."),
@@ -96,7 +96,7 @@ export const commonInputSchema = {
   model_preset: modelPresetSchema
     .optional()
     .describe(
-      `Convenience model preset: \`sol\`/\`codex\` selects ${currentModels.sol}, \`astra\` selects ${currentModels.astra}, \`luna\` selects ${currentModels.luna}. \`default\` uses the plugin default. \`spark\` is retired.`,
+      `Convenience model preset: \`astra\`/\`codex\` selects ${currentModels.astra}, \`sol\` selects ${currentModels.sol}, \`luna\` selects ${currentModels.luna}. \`default\` uses the plugin default. \`spark\` is retired.`,
     ),
   reasoning_effort: reasoningEffortSchema
     .optional()
@@ -405,7 +405,7 @@ export const advancedInputSchema = z
       .min(1)
       .optional()
       .describe(
-        `Exact Codex model, or alias \`sol\` / \`codex\` (${currentModels.sol}) / \`astra\` (${currentModels.astra}) / \`luna\` (${currentModels.luna}). Defaults to ${currentModels.astra} unless overridden by CODEX_SUBAGENTS_DEFAULT_MODEL. \`spark\` is retired.`,
+        `Exact Codex model, or alias \`astra\` or \`codex\` (${currentModels.astra}), \`sol\` (${currentModels.sol}), or \`luna\` (${currentModels.luna}). Defaults to ${currentModels.astra} unless overridden by CODEX_SUBAGENTS_DEFAULT_MODEL. \`spark\` is retired.`,
       ),
     model_preset: modelPresetSchema
       .optional()

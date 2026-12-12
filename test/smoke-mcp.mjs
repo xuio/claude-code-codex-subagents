@@ -347,13 +347,14 @@ try {
   );
   assert(
     single.structuredContent?.diagnostics?.cwd === projectDir &&
-      single.structuredContent?.diagnostics?.model === "gpt-6.1-sol" &&
+      single.structuredContent?.diagnostics?.model === "gpt-6.2-sol" &&
       single.structuredContent?.diagnostics?.sandbox === "read-only",
     "codex_task did not preserve project/model/read-only defaults",
     single.structuredContent,
   );
 
   for (const [model, expectedModel, reasoning] of [
+    ["codex", "gpt-6.3-astra", "medium"],
     ["astra", "gpt-6.3-astra", "xhigh"],
     ["luna", "gpt-6-luna", "high"],
   ]) {
@@ -756,7 +757,7 @@ try {
   });
   assert(
     nested.structuredContent?.ok &&
-      nested.structuredContent?.diagnostics?.model === "gpt-6.1-sol" &&
+      nested.structuredContent?.diagnostics?.model === "gpt-6.2-sol" &&
       nested.structuredContent?.diagnostics?.event_summary?.commands !== undefined,
     "nested native subagent smoke failed",
     nested.structuredContent,

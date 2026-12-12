@@ -41,30 +41,34 @@ const features = run(["features", "list"]);
 assert(features.includes("multi_agent"), "Codex runtime should expose multi_agent feature", features);
 
 const models = JSON.parse(run(["debug", "models", "--bundled"], { maxBuffer: 64 * 1024 * 1024 }));
-const model = models.models?.find((entry) => entry.slug === "gpt-6.3-astra");
-assert(model, "Codex catalog should offer the plugin default gpt-6.3-astra");
-assert(model.supported_reasoning_levels?.some((level) => level.effort === "max"),
-  "Current Codex models should support max reasoning", model);
+const defaultModel = "gpt-6.3-astra";
+const solModel = "gpt-6.2-sol";
+for (const slug of [defaultModel, solModel]) {
+  const model = models.models?.find((entry) => entry.slug === slug);
+  assert(model, `Codex catalog should offer ${slug}`);
+  assert(model.supported_reasoning_levels?.some((level) => level.effort === "max"),
+    `${slug} should support max reasoning`, model);
+}
 
 const home = mkdtempSync(path.join(os.tmpdir(), "codex-runtime-probe-"));
 try {
   mkdirSync(path.join(home, "agents"));
-  writeFileSync(path.join(home, "agents", "01-ui_astra.toml"), [
-    'name = "ui_astra"',
+  writeFileSync(path.join(home, "agents", "01-ui_sol.toml"), [
+    'name = "ui_sol"',
     'description = "Fast focused UI iteration."',
     'developer_instructions = "Stay scoped and concise."',
-    `model = "${model.slug}"`,
+    `model = "${solModel}"`,
   ].join("\n"));
   const prompt = run([
     "debug", "prompt-input",
     "-c", 'approval_policy="never"',
     "-c", 'sandbox_mode="read-only"',
-    "-c", `model="${model.slug}"`,
+    "-c", `model="${defaultModel}"`,
     "-c", "agents.max_threads=4",
     "probe",
   ], { cwd: home, env: { ...process.env, CODEX_HOME: home } });
-  assert(prompt.includes("ui_astra") && prompt.includes(model.slug),
-    "Codex should discover the custom Astra agent in the temporary home");
+  assert(prompt.includes("ui_sol") && prompt.includes(solModel),
+    "Codex should discover the custom Sol agent in the temporary home");
 } finally {
   rmSync(home, { recursive: true, force: true });
 }

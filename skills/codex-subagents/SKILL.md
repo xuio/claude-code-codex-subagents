@@ -41,7 +41,7 @@ When the user explicitly asks Codex to edit files, write to git, use DNS/network
 
 Prefer top-level `reasoning: "medium"` for exploration and `high` only when the task is complex enough to justify the extra latency and token usage. Use `advanced.reasoning: "xhigh"` only when explicitly requested. Use only the reasoning levels enabled by the server configuration. Do not use `minimal`; the plugin rejects it because Codex currently auto-attaches `web_search`, which the API does not allow with minimal reasoning.
 
-Omit `advanced.model` unless the user requests a model. Use `"astra"` for GPT-6.3 Astra, `"sol"` or `"codex"` for GPT-6.1 Sol, and `"luna"` for GPT-6 Luna. Preserve exact model IDs, including provider-specific IDs. Availability depends on the installed CLI, signed-in account, and workspace. Use exact IDs without appending a `-codex` suffix.
+Omit `advanced.model` unless the user requests a model. Use `"astra"` or `"codex"` for GPT-6.3 Astra, `"sol"` for GPT-6.2 Sol, and `"luna"` for GPT-6 Luna. Preserve exact model IDs, including provider-specific IDs. Availability depends on the installed CLI, signed-in account, and workspace. Use exact IDs without appending a `-codex` suffix.
 
 Spark is retired. If a saved request uses `spark` or `gpt-5.3-codex-spark`, select `sol`, `astra`, or `luna` before retrying.
 

@@ -105,7 +105,7 @@ try {
   const frontDoorAgent = frontDoorSingle.structuredContent?.agent;
   assert(frontDoorAgent?.ok, "ask_codex should succeed", frontDoorSingle);
   assert(frontDoorAgent.cwd === projectDir, "ask_codex should pass project_dir", frontDoorAgent);
-  assert(frontDoorAgent.model === "gpt-6.1-sol", "ask_codex should use Sol preset", frontDoorAgent);
+  assert(frontDoorAgent.model === "gpt-6.2-sol", "ask_codex should use Sol preset", frontDoorAgent);
   assert(
     frontDoorAgent.eventSummary?.commands?.[0]?.command === "rg example",
     "ask_codex should share run_agent event parsing",
@@ -240,7 +240,7 @@ try {
   assert(
     frontDoorParallel.structuredContent?.agents?.length === 2 &&
       frontDoorParallel.structuredContent.agents.every(
-        (agent) => agent.cwd === projectDir && agent.model === "gpt-6.1-sol",
+        (agent) => agent.cwd === projectDir && agent.model === "gpt-6.2-sol",
       ),
     "ask_codex_parallel should pass shared project_dir and Sol preset",
     frontDoorParallel.structuredContent,
@@ -357,7 +357,7 @@ try {
   });
   const nestedAgent = nested.structuredContent?.agent;
   assert(nestedAgent?.ok, "nested Sol run should succeed", nested);
-  assert(nestedAgent.model === "gpt-6.1-sol", "sol preset should map to Sol model", nestedAgent);
+  assert(nestedAgent.model === "gpt-6.2-sol", "sol preset should map to Sol model", nestedAgent);
   assert(nestedAgent.codexSubagents?.requestedTasks === 2, "nested tasks should be counted", nestedAgent);
   assert(
     nestedAgent.codexSubagents?.customAgents?.[0] === "ui_sol" &&
@@ -387,7 +387,7 @@ try {
     nestedCall.args,
   );
   const agentToml = Object.values(nestedCall.agentFiles).join("\n");
-  assert(agentToml.includes('model = "gpt-6.1-sol"'), "nested temp agent TOML should include Sol");
+  assert(agentToml.includes('model = "gpt-6.2-sol"'), "nested temp agent TOML should include Sol");
   assert(agentToml.includes("[mcp_servers.docs]"), "nested temp agent TOML should include MCP config");
   assert(agentToml.includes("[skills.config.playwright]"), "nested temp agent TOML should include skills config");
   assert(agentToml.includes('model_verbosity = "low"'), "nested temp agent TOML should include extra config");

@@ -6,7 +6,7 @@ import path from "node:path";
 export const modelPresets = ["default", "codex", "sol", "astra", "luna", "spark"] as const;
 export type ModelPreset = (typeof modelPresets)[number];
 export const currentModels = {
-  sol: "gpt-6.1-sol",
+  sol: "gpt-6.2-sol",
   astra: "gpt-6.3-astra",
   luna: "gpt-6-luna",
 } as const;
@@ -55,9 +55,9 @@ export interface PreparedSubagents {
 
 export function modelForPreset(preset?: ModelPreset): string | undefined {
   switch (preset) {
-    case "codex":
     case "sol":
       return currentModels.sol;
+    case "codex":
     case "astra":
       return currentModels.astra;
     case "luna":

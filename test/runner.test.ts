@@ -32,8 +32,8 @@ afterEach(async () => {
 
 describe("buildCodexExecArgs", () => {
   it.each([
-    ["sol", "gpt-6.1-sol", "max"],
-    ["codex", "gpt-6.1-sol", "ultra"],
+    ["sol", "gpt-6.2-sol", "max"],
+    ["codex", "gpt-6.3-astra", "ultra"],
     ["astra", "gpt-6.3-astra", "ultra"],
     ["luna", "gpt-6-luna", "max"],
   ] as const)("passes %s and %s with %s reasoning through all configuration paths", (alias, model, effort) => {
@@ -59,8 +59,10 @@ describe("buildCodexExecArgs", () => {
 
   it("honors model, preset, and environment overrides in that order", () => {
     const env = { CODEX_SUBAGENTS_DEFAULT_MODEL: "sol" };
-    expect(resolveRequestedModel({ modelPreset: "default" }, env)).toBe("gpt-6.1-sol");
+    expect(resolveRequestedModel({ modelPreset: "default" }, env)).toBe("gpt-6.2-sol");
     expect(resolveRequestedModel({ modelPreset: "astra" }, env)).toBe("gpt-6.3-astra");
+    expect(resolveRequestedModel({ model: "codex" }, env)).toBe("gpt-6.3-astra");
+    expect(resolveRequestedModel({ model: "gpt-6.1-sol", modelPreset: "sol" }, env)).toBe("gpt-6.1-sol");
     expect(resolveRequestedModel({ model: "gpt-6-astra", modelPreset: "astra" }, env)).toBe("gpt-6-astra");
   });
 
@@ -202,14 +204,14 @@ describe("buildCodexExecArgs", () => {
       {},
     );
 
-    expect(args[args.indexOf("--model") + 1]).toBe("gpt-6.1-sol");
+    expect(args[args.indexOf("--model") + 1]).toBe("gpt-6.2-sol");
     expect(args).toContain("agents.max_threads=8");
     expect(args).toContain("agents.max_depth=2");
     expect(args).toContain("agents.job_max_runtime_seconds=900");
   });
 
   it.each(["spark", "gpt-5.3-codex-spark"])("rejects retired model %s before starting Codex", (model) => {
-    expect(() => buildCodexExecArgs({ model }, "/tmp/out.md", {})).toThrow(/retired.*gpt-6.1-sol.*gpt-6.3-astra/);
+    expect(() => buildCodexExecArgs({ model }, "/tmp/out.md", {})).toThrow(/retired.*gpt-6.2-sol.*gpt-6.3-astra/);
   });
 
   it("rejects minimal reasoning before starting Codex", () => {
@@ -370,7 +372,7 @@ describe("runAgent", () => {
     });
 
     expect(result.ok).toBe(true);
-    expect(result.model).toBe("gpt-6.1-sol");
+    expect(result.model).toBe("gpt-6.2-sol");
     expect(result.codexSubagents).toEqual({
       customAgents: ["ui_sol"],
       requestedTasks: 1,
@@ -383,14 +385,14 @@ describe("runAgent", () => {
       .map((line) => JSON.parse(line));
     expect(calls[0].prompt).toContain("Custom agents available: ui_sol");
     expect(calls[0].prompt).toContain("Spawn ui_sol: Inspect the toolbar.");
-    expect(calls[0].args[calls[0].args.indexOf("--model") + 1]).toBe("gpt-6.1-sol");
+    expect(calls[0].args[calls[0].args.indexOf("--model") + 1]).toBe("gpt-6.2-sol");
     expect(calls[0].args).toContain("agents.max_threads=4");
     expect(calls[0].args.some((arg: string) => arg.startsWith("agents.ui_sol."))).toBe(false);
     expect(Object.values(calls[0].agentFiles).join("\n")).toContain(
       'developer_instructions = "Stay scoped and concise."',
     );
     expect(Object.values(calls[0].agentFiles).join("\n")).toContain(
-      'model = "gpt-6.1-sol"',
+      'model = "gpt-6.2-sol"',
     );
     expect(Object.values(calls[0].agentFiles).join("\n")).toContain('name = "ui_sol"');
     await expect(stat(calls[0].codexHome)).rejects.toThrow();

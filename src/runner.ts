@@ -283,7 +283,7 @@ export function validateRunConfiguration(
     .find((requested) => requested === retiredSparkModel);
   if (retiredModel) {
     throw new RunValidationError(
-      `model_preset='spark' and gpt-5.3-codex-spark are retired. Use model='${currentModels.sol}' (preset 'sol' or 'codex'), model='${currentModels.astra}' (preset 'astra'), or model='${currentModels.luna}' (preset 'luna').`,
+      `model_preset='spark' and gpt-5.3-codex-spark are retired. Use model='${currentModels.sol}' (preset 'sol'), model='${currentModels.astra}' (preset 'astra' or 'codex'), or model='${currentModels.luna}' (preset 'luna').`,
     );
   }
 

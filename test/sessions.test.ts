@@ -54,7 +54,8 @@ afterEach(async () => {
 describe("CodexSessionManager", () => {
   it.each([
     [undefined, "gpt-6.3-astra", "medium"],
-    ["sol", "gpt-6.1-sol", "ultra"],
+    ["codex", "gpt-6.3-astra", "medium"],
+    ["sol", "gpt-6.2-sol", "ultra"],
     ["astra", "gpt-6.3-astra", "ultra"],
     ["luna", "gpt-6-luna", "max"],
   ] as const)("keeps %s and %s reasoning across app-server turns", async (modelPreset, model, reasoningEffort) => {
@@ -526,7 +527,7 @@ describe("CodexSessionManager", () => {
           FAKE_CODEX_RECORD_DIR: recordDir,
         },
       }),
-    ).rejects.toThrow(/retired.*gpt-6.1-sol/);
+    ).rejects.toThrow(/retired.*gpt-6.2-sol/);
 
     await expect(readFile(path.join(recordDir, "calls.jsonl"), "utf8")).rejects.toThrow();
     await manager.shutdown("test_cleanup");

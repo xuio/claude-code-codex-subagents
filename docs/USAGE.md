@@ -255,8 +255,8 @@ request interruption path, not by a tool call from the same in-flight turn.
 
 | Alias / preset | Model | Use |
 | --- | --- | --- |
-| `astra` | `gpt-6.3-astra` | Default for coding and reasoning |
-| `sol`, `codex` | `gpt-6.1-sol` | General coding and repeated, complex work |
+| `astra`, `codex` | `gpt-6.3-astra` | Default for coding and reasoning |
+| `sol` | `gpt-6.2-sol` | General coding and repeated, complex work |
 | `luna` | `gpt-6-luna` | Focused, repeatable tasks |
 
 Set `advanced.model` to an alias or exact model ID. Legacy tools and nested
